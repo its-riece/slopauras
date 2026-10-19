@@ -483,8 +483,9 @@ Shared (group or display): `size`, `spacing`, `alpha`, `zoom`,
 (1-3); `glow`, `glowCombat` (`"never"`
 too), `glowInRange`, `combat`, `neverLoad`, `knownSpell` (an ID or list; negative = must not
 know; at least one positive must be known), `hideWhenPlayerDead`, `class`, `reaction`
-(`"enemy"`, `"friendly"`, `"any"`: `UnitIsFriend("player", unit)`, so neutral creatures are
-enemies; absent: enemies on nameplates, any unit elsewhere),
+(`"enemy"`, `"friendly"`, `"any"`: a friend is `UnitIsFriend("player", unit)` and not
+`UnitCanAttack("player", unit)`, so neutral creatures, duel opponents and mind-controlled
+players are enemies; absent: enemies on nameplates, any unit elsewhere),
 `resting`, `mounted` and `unitCombat` (the unit's `UnitAffectingCombat`) (`true` only
 while, `false` only while not, `"any"`), `groupSizeOp`
 (`"atLeast"`, `"atMost"`, `"exactly"`, `"any"`) and `groupSize` (1-40), compared with

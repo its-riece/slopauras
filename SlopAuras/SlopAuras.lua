@@ -1335,9 +1335,11 @@ local function ReadState(host)
       and not (FRAMED[host.kind] and not (host.frame and host.frame:IsVisible()))
   state.plate = host.kind == "nameplate"
   if state.shown then
-    -- Polled, so a duel starting or a mind control is noticed too. Blizzard's
-    -- target frame splits friend from enemy the same way (TargetFrame.lua:511).
-    state.friendly = UnitIsFriend("player", unit)
+    -- Blizzard's target frame splits friend from enemy with UnitIsFriend
+    -- (TargetFrame.lua:511), but it stays true for a duel opponent or a
+    -- mind-controlled player, so a unit you can attack is never a friend.
+    -- Polled, so a duel starting or a mind control is noticed.
+    state.friendly = UnitIsFriend("player", unit) and not UnitCanAttack("player", unit)
     state.dead = UnitIsDeadOrGhost(unit)
     state.offline = not UnitIsConnected(unit)
     state.visible = UnitIsVisible(unit)
