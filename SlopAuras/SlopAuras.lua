@@ -1340,6 +1340,17 @@ local function ReadState(host)
     -- mind-controlled player, so a unit you can attack is never a friend.
     -- Polled, so a duel starting or a mind control is noticed.
     state.friendly = UnitIsFriend("player", unit) and not UnitCanAttack("player", unit)
+    -- UnitIsMinion is a player's pet, totem or guardian. UnitIsOtherPlayersPet
+    -- is false for your own pet, so the "pet" token counts as a pet too.
+    if UnitIsPlayer(unit) then
+      state.unitType = "player"
+    elseif not UnitIsMinion(unit) then
+      state.unitType = "npc"
+    elseif unit == "pet" or UnitIsOtherPlayersPet(unit) then
+      state.unitType = "pet"
+    else
+      state.unitType = "guardian"
+    end
     state.dead = UnitIsDeadOrGhost(unit)
     state.offline = not UnitIsConnected(unit)
     state.visible = UnitIsVisible(unit)
@@ -1451,6 +1462,11 @@ local function Shows(d)
   -- Test mode ignores it: in town most plates are friendly, and a target's
   -- friend and enemy sets both preview.
   if not testing and not ReactionFits(d) then
+    return false
+  end
+  -- d.unitType: "player", "npc", "pet", "guardian" (totems too); nil or "any"
+  -- (a display overriding its group) = any. Test mode ignores it, as above.
+  if not testing and d.unitType and d.unitType ~= "any" and d.unitType ~= state.unitType then
     return false
   end
   if d.combat == "in" and not inCombat or d.combat == "out" and inCombat then

@@ -1240,6 +1240,18 @@ local function SharedTabs(t, isDisplay, extra)
       unitCombat = ThreeWay("unitCombat", 3.2, "Combat state", "In combat", "Out of combat",
         "This unit's combat state"),
       break1 = Break(3.9),
+      unitType = Resettable({
+        type = "select", order = 3.91, name = Label("unitType", "Unit type"),
+        desc = Desc("unitType", "An NPC's pets, guardians and totems count as NPCs"),
+        values = { any = "Any", player = "Players", npc = "NPCs", pet = "Pets", guardian = "Guardians and totems" },
+        sorting = { "any", "player", "npc", "pet", "guardian" },
+        get = function() return t.unitType or "any" end,
+        -- A display saves "any" so it can override a group's type.
+        set = function(_, value)
+          Set("unitType", (value ~= "any" or isDisplay) and value or nil)
+        end,
+      }, "unitType"),
+      break2 = Break(3.95),
       unitPower = {
         type = "multiselect", order = 4, width = "full", values = POWER_VALUES,
         name = Label("unitPower", "Power types (none ticked: any)"),

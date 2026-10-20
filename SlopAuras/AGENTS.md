@@ -137,7 +137,7 @@ before relying on it.
   `stackFont`; `"always"` for `combat`, `glowCombat`;
   `"never"` for `tooltip`;
   `"auto"` for `hideWhenNotVisible`; `"any"` for `resting`, `mounted`, `groupSizeOp`,
-  `reaction`; `"blizzard"` for `borderStyle`).
+  `reaction`, `unitType`; `"blizzard"` for `borderStyle`).
 - `SlopAuras.toc` `## SavedVariables: SlopAurasDB` = `{ nextID, groups = { ... } }`, shared by
   all characters; `class` and the load keys decide where groups apply.
 
@@ -405,7 +405,8 @@ Use the labels exactly as below; they are what the player sees. The editor says 
     comparison is picked; Only if you know spell; Hide while you're dead, Never load) and
     a "Show on units that are" box (Alive, Online; Friend or enemy (Either, Enemies,
     Friends), Range (Automatic, In range, Any: the distance the game draws units at, `UnitIsVisible`), Combat state (the unit's: Any, In combat,
-    Out of combat); Power types, checkboxes for Mana, Rage, Energy, Focus).
+    Out of combat); Unit type (Any, Players, NPCs, Pets, Guardians and totems); Power
+    types, checkboxes for Mana, Rage, Energy, Focus).
   - **Import / export:** Move to group (with two or more groups), Export
     (with Include the group's values), Import new settings.
 - **Layout** (on the group's page): a Rows (or Columns) box: Grow, New rows go, Row spacing, Show only the
@@ -487,7 +488,10 @@ know; at least one positive must be known), `hideWhenPlayerDead`, `class`, `reac
 `UnitCanAttack("player", unit)`, so neutral creatures, duel opponents and mind-controlled
 players are enemies; absent: enemies on nameplates, any unit elsewhere),
 `resting`, `mounted` and `unitCombat` (the unit's `UnitAffectingCombat`) (`true` only
-while, `false` only while not, `"any"`), `groupSizeOp`
+while, `false` only while not, `"any"`), `unitType` (`"player"` (`UnitIsPlayer`), `"npc"`
+(not `UnitIsMinion`), `"pet"` (the `pet` token or `UnitIsOtherPlayersPet`), `"guardian"`
+(any other minion: a player's totems and guardians), `"any"`; test mode ignores it),
+`groupSizeOp`
 (`"atLeast"`, `"atMost"`, `"exactly"`, `"any"`) and `groupSize` (1-40), compared with
 `GetNumGroupMembers()` (solo counts as 1; ignored without both), `hideWhenDead`,
 `hideWhenOffline`, `hideWhenNotVisible`, `unitPower` (a list of `MANA`, `RAGE`, `ENERGY`,

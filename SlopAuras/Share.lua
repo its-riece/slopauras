@@ -290,6 +290,7 @@ local SHARED = {
   hideWhenDead = function() return Boolean end,
   hideWhenOffline = function() return Boolean end,
   unitCombat = function() return ThreeWay end,
+  unitType = function() return OneOf(Set("any", "player", "npc", "pet", "guardian")) end,
   unitPower = function() return ListOf(Set("MANA", "RAGE", "ENERGY", "FOCUS")) end,
   hideWhenNotVisible = function()
     return function(value, path)
