@@ -2478,6 +2478,9 @@ local function NeedsReload()
 end
 
 local function Status()
+  if ns.EditLocked() then
+    return "|cffff9933You can edit again when combat ends|r"
+  end
   if NeedsReload() then
     return "|cffff9933Type /reload to free up memory from unused frames after many edits|r"
   end
@@ -2596,6 +2599,15 @@ end
 -- The status line as last drawn, so RefreshStatus redraws only when it changed.
 local lastStatus
 
+-- `disabled` is inherited, but an option's own value wins over its parent's,
+-- so the combat lock sets it on every option.
+local function Lock(option)
+  option.disabled = true
+  for _, child in pairs(option.args or {}) do
+    Lock(child)
+  end
+end
+
 local function Options()
   local args = {
     status = {
@@ -2622,14 +2634,16 @@ local function Options()
   for index, name in ipairs(Suites()) do
     args[SuiteKey(name)] = SuiteOptions(name, index)
   end
-  return {
-    type = "group", name = "SlopAuras", childGroups = "tree", args = args,
-  }
+  local root = { type = "group", name = "SlopAuras", childGroups = "tree", args = args }
+  if ns.EditLocked() then
+    Lock(root)
+  end
+  return root
 end
 
--- The status line changes when an apply retires enough containers, and the
--- test buttons when combat or a restriction starts or ends. Only then redraw:
--- redrawing mid-drag would interrupt it.
+-- The status line changes when an apply retires enough containers, the test
+-- buttons when combat or a restriction starts or ends, and the whole editor
+-- locks with combat. Only then redraw: redrawing mid-drag would interrupt it.
 local function RefreshStatus()
   local status = Status()
   if status ~= lastStatus then
@@ -2639,11 +2653,11 @@ local function RefreshStatus()
 end
 ns.OnApplied = RefreshStatus
 
-local lastTestLocked
+local lastTestLocked, lastEditLocked
 ns.OnLockChanged = function()
-  local locked = ns.TestLocked()
-  if locked ~= lastTestLocked then
-    lastTestLocked = locked
+  local testLocked, editLocked = ns.TestLocked(), ns.EditLocked()
+  if testLocked ~= lastTestLocked or editLocked ~= lastEditLocked then
+    lastTestLocked, lastEditLocked = testLocked, editLocked
     Refresh()
   end
 end
@@ -2658,7 +2672,7 @@ local hookedFrames = {}
 
 local function OnRightClick(frame, button)
   local widget = frame.obj
-  if button ~= "RightButton" or not widget or widget:GetUserData("appName") ~= addonName then
+  if button ~= "RightButton" or not widget or widget:GetUserData("appName") ~= addonName or ns.EditLocked() then
     return
   end
   local option = widget:GetUserData("option")
@@ -2957,12 +2971,14 @@ function ns.InitOptions()
     end
   end)
   SLASH_SLOPAURAS1 = "/slop"
-  -- Toggles AceConfigDialog's own window. Unlike the game's settings panel
-  -- (C_SettingsUtil.OpenSettingsPanel refuses addon calls in combat), it opens
-  -- in combat too.
+  -- Toggles AceConfigDialog's own window. It doesn't open in combat: building
+  -- the table (and AceConfigRegistry validating it on the first open) runs
+  -- past the script time limit there.
   SlashCmdList.SLOPAURAS = function()
     if AceConfigDialog.OpenFrames[addonName] then
       AceConfigDialog:Close(addonName)
+    elseif ns.EditLocked() then
+      print(addonName .. ": You can open the editor when combat ends")
     else
       AceConfigDialog:Open(addonName)
     end

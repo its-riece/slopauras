@@ -50,8 +50,10 @@ before relying on it.
   builds a few hosts per frame within `BUILD_BUDGET_MS`) and `ConfigureHost` skips
   `Chain.Configure`. Every apply out of secrecy refreshes each row's fingerprint, so only
   rows changed since are rebuilt. Skin and font changes (`Reskin`) change every row's
-  fingerprint, so they wait until auras aren't secret (`reskinPending`). The
-  editor never locks; only test mode does (`ns.TestLocked`). Glows that follow combat or
+  fingerprint, so they wait until auras aren't secret (`reskinPending`). In
+  combat the editor locks (`ns.EditLocked`, see "The editor"), so this matters for PvP
+  matches out of combat and for applies already queued; test mode locks in combat and
+  while secret (`ns.TestLocked`). Glows that follow combat or
   range can't flip on built buttons: combat glows are two copies with combat loads
   (`GlowCopies`), and range glows show fully while secret (`Chain.HoldRange`).
 - **Frames anchored to a container** (or to anything inside one) need
@@ -346,6 +348,12 @@ picks, and imports assign new IDs.
   class, "Only if you know spell"); the entry's `desc` says why (`NotLoadedText`,
   `GroupNotLoadedText`). A group is gray when none of its displays build or its own class
   rules it out. Show/hide conditions don't count.
+- In combat every control is disabled (`ns.EditLocked`): an edit's redraw and apply can
+  run past the game's script time limit there. `Options` sets `disabled` on every option
+  (`Lock`; an option's own `disabled` would win over an inherited one), the status line
+  says editing returns after combat, and right-click resets are ignored. `OnLockChanged`
+  redraws when combat starts and ends. That covers a window left open; `/slop` doesn't
+  open it in combat and prints why instead.
 - Right-click on a control clears a display's own value (`HookWidgets`, `Resettable`).
 - `SharedTabs` builds the three tabs a group and a display share: Appearance, Text and Load
   conditions. Appearance is built flat, then grouped into sections (Arrangement, Icon,

@@ -2061,6 +2061,13 @@ function ns.TestLocked()
   return inCombat or C_Secrets.ShouldAurasBeSecret()
 end
 
+-- The editor is locked in combat: an edit's redraw and apply can run past the
+-- game's script time limit there. Out of combat it stays open while auras are
+-- secret (PvP matches); Apply rebuilds rows then.
+function ns.EditLocked()
+  return inCombat
+end
+
 -- How many retired containers are waiting for a /reload to be freed.
 function ns.Leaked()
   return leaked
