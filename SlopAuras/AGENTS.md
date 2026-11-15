@@ -214,10 +214,26 @@ below.
   size follows edits (`Chain.SetCap` in `ConfigureHost`), while auras are secret too.
 - **Anchoring:** `anchorTo = "unit"` rows hang off the host's frame (whatever frame shows
   the unit, see "Unit frames"; the nameplate itself, not Blizzard's UnitFrame inside it, which
-  nameplate addons hide). Nameplate rows are only anchored to the plate and parented to
-  UIParent: as plate descendants they cost every frame, hidden or not (a city full of plates
-  went from 140 to 50 fps). `FollowPlate` copies the plate's alpha and scale onto rows that
-  show something, in 0.05 steps. Screen/frame rows of all hosts join one strand (`Strand`).
+  nameplate addons hide). Nameplate rows are only anchored to the plate and sit beside it,
+  on the plate's own parent (`RowParent`; UIParent until the host has a plate): as plate
+  descendants they cost every frame, hidden or not (a city full of plates went from 140
+  to 50 fps). Frames under the plates' parent (`WorldFrame`) draw under the whole UI,
+  which a frame on UIParent doesn't, hence the shared parent. Rows are `MEDIUM` strata,
+  as a nameplate addon's frames on the plate are; the plate's `WORLD` can't be taken
+  (`SetFrameStrata` ignores it). `FollowPlate` copies the plate's own
+  alpha and scale onto rows that show something, in 0.05 steps, and
+  sets their level from its level. The game keeps plates one frame level apart, so a
+  row counted from its plate's level would draw over the plates above. `OriginLevel`
+  gives each plate level a band of
+  `PLATE_BAND` (60) levels: a nameplate row sits at plate level × 60 +
+  `PLATE_ROW_LEVEL` (18) + 4 per layer, so all of a higher plate's icons draw over a
+  lower plate's. The game doesn't keep the target's plate above the rest, so the
+  target's rows take `TARGET_BAND` (165), above every plate's band. A nameplate addon
+  that puts its frames at the start of the same bands (SlopFrames does) stacks with
+  them: a higher plate then covers a lower plate's icons. On plates levelled any other
+  way, Blizzard's included, rows draw over every plate. Plate levels past `MAX_BANDS`
+  (164) share the last band under the target's, since frame levels stop at 10000. Screen/frame rows of all
+  hosts join one strand (`Strand`).
   Nameplate lines add `INCLUDE_NAME_PLATE_ONLY` to their filters, as Blizzard's plates do.
 
 ## For other addons (SlopAuras.lua, "For other addons")

@@ -527,10 +527,13 @@ end
 -- party or raid frame it's a child of the frame, so it's raised with it
 -- (clicking raises a party frame) and hidden with it, whatever it's anchored
 -- to. You, target and focus put only rows anchored to their frame there:
--- their other rows show whether or not the frame does. Nameplates: see
--- FollowPlate.
+-- their other rows show whether or not the frame does. Nameplate rows are
+-- siblings of their plate, on the plate's own parent (UIParent until the host
+-- has a plate): see FollowPlate.
 local function RowParent(row, host)
-  if host.kind == "nameplate" or SINGLE_UNITS[host.kind] and row.group.anchorTo ~= "unit" then
+  if host.kind == "nameplate" then
+    return host.frame and host.frame:GetParent() or UIParent
+  elseif SINGLE_UNITS[host.kind] and row.group.anchorTo ~= "unit" then
     return UIParent
   end
   return host.frame
@@ -546,6 +549,38 @@ end
 -- set order, so each layer adds 10, enough for a row's own levels (container,
 -- button, cooldown, overlay). Children keep their offset when the origin's
 -- level changes later.
+--
+-- Nameplate rows are siblings of their plate. The game keeps plates one
+-- level apart, so a row counted from its plate's level would draw over
+-- plates above it. Each plate level gets a band of PLATE_BAND levels
+-- instead, and a row sits PLATE_ROW_LEVEL into its plate's band plus 4 per
+-- layer: over anything a nameplate addon levels by the same rule from the
+-- band's start, under every higher plate's band. The game doesn't keep the
+-- target's plate above the rest, so the target's rows take TARGET_BAND, a
+-- band above every plate's. A row with more levels than a layer's 4 (a
+-- priority stack) on the highest layers reaches into the next band. Frame
+-- levels stop at 10000, so plate levels past MAX_BANDS share the last band
+-- under the target's. FollowPlate keeps the level current. GetFrameLevel
+-- can return a secret (SimpleFrameAPIDocumentation.lua); the row's level
+-- stays then.
+local PLATE_BAND = 60
+local MAX_BANDS = 164
+local TARGET_BAND = 165
+local PLATE_ROW_LEVEL = 18
+
+local function OriginLevel(row, host)
+  if host.kind == "nameplate" and host.frame then
+    local level = host.frame:GetFrameLevel()
+    if issecretvalue(level) then
+      return row.origin:GetFrameLevel()
+    end
+    local isTarget = host.frame == C_NamePlate.GetNamePlateForUnit("target")
+    local band = isTarget and TARGET_BAND or math.min(level, MAX_BANDS)
+    return band * PLATE_BAND + PLATE_ROW_LEVEL + row.group.layer * 4
+  end
+  return row.origin:GetParent():GetFrameLevel() + 10 + row.group.layer * 10
+end
+
 local function PlaceOrigin(row, host)
   local anchor = row.group.anchor or {}
   local point = anchor[1] or "CENTER"
@@ -555,7 +590,7 @@ local function PlaceOrigin(row, host)
   if parent and row.origin:GetParent() ~= parent then
     row.origin:SetParent(parent)
   end
-  row.origin:SetFrameLevel(row.origin:GetParent():GetFrameLevel() + 10 + row.group.layer * 10)
+  row.origin:SetFrameLevel(OriginLevel(row, host))
   row.origin:ClearAllPoints()
   row.origin:SetPoint(point, relativeTo, anchor[3] or point, anchor[4] or 0, anchor[5] or 0)
   return found
@@ -2004,38 +2039,56 @@ local function OnPlateRemoved(unit)
   end
 end
 
--- Rows sit on UIParent and are only anchored to their plate. As children of
--- the plate, they cost every frame even while hidden: in a city full of
--- players, 140 fps dropped to 50 with every nameplate group hidden. The game
--- updates plates every frame (fading and scaling them by distance), and that
--- reaches every descendant. Rows copy the plate's alpha and scale instead,
--- rounded to steps so a fade changes them a few times rather than every
--- frame, and only while they show something.
+-- Rows sit beside their plate, on the plate's own parent, and are only
+-- anchored to it. As children of the plate, they cost every frame even while
+-- hidden: in a city full of players, 140 fps dropped to 50 with every
+-- nameplate group hidden. The game updates plates every frame (fading and
+-- scaling them by distance), and that reaches every descendant. Rows copy the
+-- plate's alpha and scale instead, rounded to steps so a fade changes them a
+-- few times rather than every frame, and only while they show something.
+-- They take a level from its level (OriginLevel), so icons draw in the
+-- plates' own order instead of over every plate. Frames under WorldFrame,
+-- the plates' parent, draw under the whole UI, which a frame on UIParent
+-- doesn't: hence the plate's parent. The plate's WORLD strata can't be
+-- taken (SetFrameStrata ignores it), and a nameplate addon's frames on the
+-- plate are MEDIUM like the rows.
 local FOLLOW_STEP = 0.05
 
 local function Step(value)
   return math.floor(value / FOLLOW_STEP + 0.5) * FOLLOW_STEP
 end
 
-local function FollowPlate(plate, host)
-  local alpha, scale = plate:GetEffectiveAlpha(), plate:GetEffectiveScale()
-  if issecretvalue(alpha) or issecretvalue(scale) then
+local function FollowPlate(plate, host, isTarget)
+  -- Rows and the plate share a parent, so the plate's own alpha and scale
+  -- are what they need.
+  local alpha, scale = plate:GetAlpha(), plate:GetScale()
+  local level = plate:GetFrameLevel()
+  if issecretvalue(alpha) or issecretvalue(scale) or issecretvalue(level) then
     return
   end
-  alpha, scale = Step(alpha), math.max(Step(scale / UIParent:GetEffectiveScale()), FOLLOW_STEP)
+  alpha, scale = Step(alpha), math.max(Step(scale), FOLLOW_STEP)
   for _, row in ipairs(host.rows) do
-    if row.showing and (row.alpha ~= alpha or row.scale ~= scale) then
-      row.alpha, row.scale = alpha, scale
-      row.origin:SetAlpha(alpha)
-      row.origin:SetScale(scale)
+    if row.showing then
+      if row.alpha ~= alpha or row.scale ~= scale then
+        row.alpha, row.scale = alpha, scale
+        row.origin:SetAlpha(alpha)
+        row.origin:SetScale(scale)
+      end
+      -- The game re-levels plates as they move and the target changes, so
+      -- the row's level follows both.
+      if row.plateLevel ~= level or row.plateTarget ~= isTarget then
+        row.plateLevel, row.plateTarget = level, isTarget
+        row.origin:SetFrameLevel(OriginLevel(row, host))
+      end
     end
   end
 end
 
 CreateFrame("Frame"):SetScript("OnUpdate", function()
+  local target = C_NamePlate.GetNamePlateForUnit("target")
   for plate, host in pairs(plateHosts) do
     if host.unit then
-      FollowPlate(plate, host)
+      FollowPlate(plate, host, plate == target)
     end
   end
 end)
