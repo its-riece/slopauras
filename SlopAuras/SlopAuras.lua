@@ -108,7 +108,7 @@ end
 local MODES = { list = true, missing = true, ["break"] = true }
 -- Keys nothing reads any more. Export writes every raw key and import rejects
 -- unknown ones, so they're dropped too.
-local RETIRED_KEYS = { "locHide", "labelSize", "lineMax", "newLine" }
+local RETIRED_KEYS = { "locHide", "labelSize", "lineMax", "newLine", "nameplateUnits" }
 
 -- Filters belong to displays only. A group's filter, from older saves and
 -- import strings, moves to each display without its own. Also takes
@@ -126,31 +126,8 @@ function ns.MoveGroupFilter(group)
   end
 end
 
--- `nameplateUnits` (older saves and import strings: "enemy", "friendly" or
--- "all", nameplates only) becomes `reaction`, which applies to every unit.
--- Unset still means enemies on nameplates. Takes a group or a display, and
--- import tables after validation.
-local REACTIONS = { enemy = "enemy", friendly = "friendly", all = "any" }
-
-local function ConvertReaction(t)
-  local old = t.nameplateUnits
-  t.nameplateUnits = nil
-  if old ~= nil and t.reaction == nil then
-    t.reaction = REACTIONS[old]
-  end
-end
-
-function ns.ConvertNameplateUnits(group)
-  ConvertReaction(group)
-  for _, display in ns.Displays(group) do
-    ConvertReaction(display)
-  end
-end
-ns.ConvertReaction = ConvertReaction
-
 local function Clean(group)
   ns.MoveGroupFilter(group)
-  ns.ConvertNameplateUnits(group)
   for _, key in ipairs(RETIRED_KEYS) do
     group[key] = nil
   end

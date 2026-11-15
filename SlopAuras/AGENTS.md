@@ -532,8 +532,6 @@ starts), `spellIDs` and
 On load, `LoadSettings` drops displays with any other `mode` and the retired keys in
 `RETIRED_KEYS` (SlopAuras.lua). A key that stops being used goes there, so old saves still
 export strings that import accepts.
-`nameplateUnits` (`"enemy"`, `"friendly"`, `"all"`, nameplates only) becomes `reaction` on
-load and import (`ns.ConvertNameplateUnits`, `ns.ConvertReaction`; `"all"` becomes `"any"`).
 
 Group only: `id` (saved only, never in strings), `name`, `target` (one or a list of `player`,
 `target`, `focus`, `party`, `partypet`, `raid`, `raidpet`, `nameplate`), `anchorTo` (`unit`,

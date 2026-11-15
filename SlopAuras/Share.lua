@@ -255,7 +255,6 @@ local SHARED = {
   glowInRange = function() return Boolean end,
   combat = function() return OneOf(COMBAT) end,
   reaction = function() return OneOf(Set("enemy", "friendly", "any")) end,
-  nameplateUnits = function() return OneOf(Set("enemy", "friendly", "all")) end, -- converted, see ns.ConvertNameplateUnits
   class = function() return ListOf(Classes()) end,
   resting = function() return ThreeWay end,
   mounted = function() return ThreeWay end,
@@ -440,14 +439,11 @@ local function ValidateGroup(value, path)
     Fail(path, "needs a name")
   end
   group.displays = group.displays or {}
-  ns.ConvertNameplateUnits(group)
   return group
 end
 
 local function ValidateOneDisplay(value)
-  local display = ValidateDisplay(value, "display")
-  ns.ConvertReaction(display)
-  return display
+  return ValidateDisplay(value, "display")
 end
 
 local function ValidateConfig(value)
