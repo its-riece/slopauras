@@ -1,19 +1,14 @@
-# 0.7.0
+# 0.8.0
 
 ## Added
 
-- Lots of new load conditionals
-  - Group size
-  - Per-unit combat state
-  - Per-unit hostility conditionals
+- Unit type load conditionals (player, npc, pet, etc)
 
 ## Changed
 
-- Something something settings verbiage again
-- The way SlopAuras interacts with some other addons has changed a bit. I don't expect this to be noticeable to anyone.
-- Some tweaks to import/export. If you're up to date you should not be impacted but if you share an export with someone on an old version of SlopAuras they will have issues.
-- Tweaked how SlopAuras handles pixel rounding
+- You can't edit stuff in combat anymore. I had to walk this back due to script execution timeouts in combat that were frequently hit
 
 ## Fixed
 
-- Some pretty specific bugs I'm pretty sure no other human had to deal with
+- Icons anchored to nameplates have more consistent overlap behavior
+- Enemy-only displays work in duels now
