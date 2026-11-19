@@ -495,6 +495,12 @@ local function AnchorFrame(leader, host)
     local frame = FindFrame((leader.anchor or {})[2] or "")
     return frame or UIParent, frame ~= nil
   elseif leader.anchorTo == "unit" and host.frame then
+    -- A nameplate addon's own frame on the plate (plate.unitFrame, oUF's
+    -- name for it) where there is one, so rows sit against what it draws;
+    -- the plate's box can be larger than that, with room to stack by.
+    if host.kind == "nameplate" then
+      return host.frame.unitFrame or host.frame, true
+    end
     return host.frame, true
   end
   return UIParent, true
@@ -1981,6 +1987,18 @@ local function BuildPlateHosts()
   end
 end
 
+-- Places a plate's rows again when what they anchor to has changed
+-- (AnchorFrame: the plate, or a nameplate addon's frame once it exists).
+local function AnchorPlateRows(plate, host)
+  local anchor = plate.unitFrame or plate
+  if host.plateAnchor ~= anchor then
+    host.plateAnchor = anchor
+    for _, row in ipairs(host.rows) do
+      PlaceOrigin(row, host)
+    end
+  end
+end
+
 local function OnPlateAdded(unit)
   -- nil for "forbidden" plates (friendly ones in instances).
   local plate = C_NamePlate.GetNamePlateForUnit(unit)
@@ -1998,11 +2016,18 @@ local function OnPlateAdded(unit)
     -- Rows follow the plate itself, not Blizzard's UnitFrame inside it:
     -- nameplate addons hide or disable that UnitFrame and draw their own,
     -- but every one keeps the plate, which the engine places over the unit.
-    local frame = plate
-    host.frame = frame
-    for _, row in ipairs(host.rows) do
-      PlaceOrigin(row, host)
-    end
+    host.frame = plate
+  end
+  AnchorPlateRows(plate, host)
+  -- A nameplate addon makes plate.unitFrame on the plate's first add, from
+  -- its own handler of this event, which can run after this one (addons
+  -- load in name order).
+  if not plate.unitFrame then
+    C_Timer.After(0, function()
+      if plateHosts[plate] == host then
+        AnchorPlateRows(plate, host)
+      end
+    end)
   end
 
   SetHostUnit(host, unit)

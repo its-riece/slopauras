@@ -213,8 +213,12 @@ below.
   in `BuildFlags`, and `AssignLines` only reuses a container of the same kind. The window
   size follows edits (`Chain.SetCap` in `ConfigureHost`), while auras are secret too.
 - **Anchoring:** `anchorTo = "unit"` rows hang off the host's frame (whatever frame shows
-  the unit, see "Unit frames"; the nameplate itself, not Blizzard's UnitFrame inside it, which
-  nameplate addons hide). Nameplate rows are only anchored to the plate and sit beside it,
+  the unit, see "Unit frames"). On a nameplate that's the nameplate addon's own frame,
+  `plate.unitFrame` (oUF's name for it, which other nameplate addons use too), and the
+  plate itself where there is none: not Blizzard's UnitFrame inside it, which nameplate
+  addons hide. The plate's box is what the game stacks plates by and can be larger than
+  what's drawn. The addon's frame can appear after the plate's first add, so
+  `AnchorPlateRows` places the rows again once it has (`AnchorFrame`). Nameplate rows are only anchored to the plate and sit beside it,
   on the plate's own parent (`RowParent`; UIParent until the host has a plate): as plate
   descendants they cost every frame, hidden or not (a city full of plates went from 140
   to 50 fps). Frames under the plates' parent (`WorldFrame`) draw under the whole UI,
