@@ -73,7 +73,8 @@ before relying on it.
   when the button shows. A registered texture's alpha, vertex color and tex
   coords become secret aspects; its Shown state does not.
 - **Texts on a button:** the timer and the stack count are font strings on the overlay,
-  drawn at `OVERLAY` 7 so they sit over the borders, and styled after Masque, so their
+  drawn at `OVERLAY` 6 (timer) and 7 (count) so they sit over the borders and the count
+  draws over the timer where they overlap, and styled after Masque, so their
   settings win over the skin (`StyleString`). The cooldown's own countdown is off: as a
   child of the cooldown it would draw under the overlay. The timer is the button's
   duration text (`SetDurationText`, `StyleTimerFormat`): the engine writes the time left

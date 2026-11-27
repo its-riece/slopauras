@@ -735,8 +735,10 @@ local function StyleString(text, anchor, d, prefix, face)
   local ok = pcall(text.SetFont, text, font, d[prefix .. "Size"], outline == "NONE" and "" or outline)
   ok = pcall(function()
     -- Over the borders on the same frame; Masque sets the count's layer
-    -- when it skins.
-    text:SetDrawLayer("OVERLAY", 7)
+    -- when it skins. The count draws over the timer where they overlap: on
+    -- a small icon the timer covers most of it, and the count is the
+    -- shorter text.
+    text:SetDrawLayer("OVERLAY", prefix == "stack" and 7 or 6)
     text:ClearAllPoints()
     text:SetPoint(TextPoint(point, align), anchor, point, d[prefix .. "X"], d[prefix .. "Y"])
     text:SetJustifyH(align)
