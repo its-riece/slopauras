@@ -1500,9 +1500,17 @@ local function ShareBlock(args, state, order, spec)
   args.shareList = {
     type = "description", order = order + 1.92, width = "full",
     name = function()
+      -- Each group against yours of the same name, as Update existing
+      -- compares them.
       local lines = {}
       for i, group in ipairs(PendingGroups() or {}) do
-        lines[i] = "  • " .. group.name
+        local mine = GroupByName(group.name)
+        -- The game's green and yellow text colours (GREEN_FONT_COLOR,
+        -- YELLOW_FONT_COLOR).
+        local tag = not mine and "|cff1aff1a(new)|r"
+          or ns.Share.SameGroup(mine, group) and GRAY:format("(unchanged)")
+          or "|cffffff00(changed)|r"
+        lines[i] = "  • " .. group.name .. " " .. tag
       end
       -- Blank lines above and below set the list apart.
       return "\n" .. table.concat(lines, "\n") .. "\n "
