@@ -104,10 +104,8 @@ function Chain.SpellIDs(d)
   return next(include) and include or nil, next(exclude) and exclude or nil
 end
 
--- Whether the display matches by spell ID (has IDs to include), not by
--- filter alone.
-function Chain.MatchesByID(d)
-  for _, set in ipairs({ d.spellIDs or {}, d.rankSpellIDs or {} }) do
+local function AnyIncluded(set)
+  if set then
     for _, on in pairs(set) do
       if on then
         return true
@@ -115,6 +113,13 @@ function Chain.MatchesByID(d)
     end
   end
   return false
+end
+
+-- Whether the display matches by spell ID (has IDs to include), not by
+-- filter alone. The poll asks this per display per host, so it allocates
+-- nothing.
+function Chain.MatchesByID(d)
+  return AnyIncluded(d.spellIDs) or AnyIncluded(d.rankSpellIDs)
 end
 
 -- The named dispel types (DEBUFF_DISPLAY_INFO in AuraUtil.lua). Typeless auras
