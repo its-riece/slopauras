@@ -48,11 +48,16 @@ and the like as secret by default.
   geometry, container filter strings) over comparing values in Lua. `C_Secrets` has no
   helpers for comparing secret numbers, only `Should*BeSecret` predicates.
 - Reading an API that is only sometimes secret is acceptable for a side detail with one
-  harmless fallback. The two existing cases set the bar: `UnitClassBase("player")` for the
+  harmless fallback. The existing cases set the bar: `UnitClassBase("player")` for the
   class load condition (read once and cached), and `UnitIsUnit` in `IsMe` (one
   `issecretvalue` check; the fallback treats the unit as someone else). A feature that
   hinges on such a read for other units is out: find an untagged API, or say there isn't
   one. Don't design around per-unit `Should*BeSecret` checks.
+  The one exception is `UnitGroupRolesAssigned` for the role condition. Its tag,
+  `SecretWhenUnitIdentityRestricted`, makes it secret only for units outside your group,
+  and only group members have a role, so a secret role reads as none and that answer is
+  always right. The same reasoning doesn't extend to other functions with that tag, such
+  as `UnitClass`: a stranger's class is real information the fallback would get wrong.
 - Secret is not the same as combat (`SlopAuras/AGENTS.md`, "Platform rules"). The person
   testing can force secrecy outside a battleground with
   `/console addonPvPMatchRestrictionsForced 1` and a `/reload` (siblings:

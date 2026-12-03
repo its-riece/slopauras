@@ -1376,6 +1376,11 @@ local function ReadState(host)
     -- The current power, so a druid in cat or bear form reads as energy or
     -- rage. No token for some units in a PvP match (MayReturnNothing).
     state.power = select(2, UnitPowerType(unit))
+    -- SecretWhenUnitIdentityRestricted: secret only for units outside your
+    -- group, and only group members have a role, so a secret role reads as
+    -- none.
+    local role = UnitGroupRolesAssigned(unit)
+    state.role = not issecretvalue(role) and role or "NONE"
     state.resting = IsResting()
     state.mounted = IsMounted()
     state.playerDead = UnitIsDeadOrGhost("player")
@@ -1500,6 +1505,13 @@ local function Shows(d)
   -- with no power token matches nothing.
   local power = d.unitPower
   if power and #power > 0 and not (state.power and tContains(power, state.power)) then
+    return false
+  end
+  -- An empty list (a display overriding its group) means any role. A unit
+  -- with no role ("NONE") matches nothing. Test mode ignores it, so it
+  -- previews solo.
+  local roles = d.unitRole
+  if not testing and roles and #roles > 0 and not tContains(roles, state.role) then
     return false
   end
   if not Wants(d.resting, state.resting) or not Wants(d.mounted, state.mounted)

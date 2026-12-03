@@ -112,7 +112,7 @@ before relying on it.
   `ResetAuraDataProvider`, so Blizzard's aura frames fill too. It runs while the test window
   (its own AceConfigDialog app, Options.lua) is open and at least one group is ticked
   (`SyncTesting`); untested groups are hidden (`UpdateHost`), and tested rows ignore friend
-  or enemy and group size (`Shows`). It must never stay on in combat: `UpdateAll` ends it and closes the
+  or enemy, unit type, role and group size (`Shows`). It must never stay on in combat: `UpdateAll` ends it and closes the
   window when combat starts (`PLAYER_REGEN_DISABLED` runs it) and on any poll that finds
   combat or secret auras. Placeholders have no dispel type, spell ID or duration, so while
   testing list displays get no candidate filters and missing displays get one nothing passes
@@ -345,7 +345,7 @@ picks, and imports assign new IDs.
   stay in memory until `/reload`. Past `RELOAD_HINT` retired containers, the editor
   suggests a reload.
 - `UpdateAll` polls the **conditions** (combat, resting, mounted, group size, dead, offline,
-  visible, hostility, the unit's combat, power type...) every 0.25s, because several have no event. Frames change
+  visible, hostility, the unit's combat, power type, role...) every 0.25s, because several have no event. Frames change
   only when a result changes. Class and known spells aren't polled per display: they
   decide what's built (above).
 
@@ -435,7 +435,8 @@ Use the labels exactly as below; they are what the player sees. The editor says 
     a "Show on units that are" box (Alive, Online; Friend or enemy (Either, Enemies,
     Friends), Range (Automatic, In range, Any: the distance the game draws units at, `UnitIsVisible`), Combat state (the unit's: Any, In combat,
     Out of combat); Unit type (Any, Players, NPCs, Pets, Guardians and totems); Power
-    types, checkboxes for Mana, Rage, Energy, Focus).
+    types, checkboxes for Mana, Rage, Energy, Focus; Roles, checkboxes for Damage, Healer,
+    Tank).
   - **Import / export:** Move to group (with two or more groups), Export
     (with Include the group's values), Import new settings.
 - **Layout** (on the group's page): a Rows (or Columns) box: Grow, New rows go, Row spacing, Show only the
@@ -467,8 +468,9 @@ Use the labels exactly as below; they are what the player sees. The editor says 
   `GROUP_ONLY`), Share.lua checks every value and range, and nothing changes until the
   whole string passes. Parsing uses `C_EncodingUtil`, so nothing pasted runs as code.
   Counts (`max`, `wrap`, `lineCap`) and `layer` must be whole numbers. Export keeps
-  empty `class`, `unitPower` and `target` lists: a display's empty `unitPower` overrides
-  its group's, and an empty `target` is a group on no units.
+  empty `class`, `unitPower`, `unitRole` and `target` lists: a display's empty
+  `unitPower` or `unitRole` overrides its group's, and an empty `target` is a group on no
+  units.
 - JSON is the saved table (see "Saved keys") with these differences:
   - A config is `{ "groups": [ ... ] }`. Group names must be unique.
   - No `id`: the importer assigns one. A group needs `name`.
@@ -525,7 +527,11 @@ while, `false` only while not, `"any"`), `unitType` (`"player"` (`UnitIsPlayer`)
 `GetNumGroupMembers()` (solo counts as 1; ignored without both), `hideWhenDead`,
 `hideWhenOffline`, `hideWhenNotVisible`, `unitPower` (a list of `MANA`, `RAGE`, `ENERGY`,
 `FOCUS`: shows only on units whose current `UnitPowerType` token is listed; a unit with no
-token matches nothing; empty or absent: any; a display's empty list overrides its group's).
+token matches nothing; empty or absent: any; a display's empty list overrides its group's),
+`unitRole` (a list of `TANK`, `HEALER`, `DAMAGER`: shows only on units whose
+`UnitGroupRolesAssigned` role is listed; a unit with no role, or a secret one, matches
+nothing; test mode ignores it; empty or absent: any; a display's empty list overrides its
+group's).
 
 Display only: `name`, `mode` (`list`, `missing`), `filter` (absent = `"HELPFUL"`; a group
 `filter` from older saves or strings moves to its displays, `ns.MoveGroupFilter`), `wrap` (icons per row on

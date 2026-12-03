@@ -435,6 +435,8 @@ end
 
 -- Power tokens as UnitPowerType returns them.
 local POWER_VALUES = { MANA = "Mana", RAGE = "Rage", ENERGY = "Energy", FOCUS = "Focus" }
+-- Roles as UnitGroupRolesAssigned returns them.
+local ROLE_VALUES = { TANK = "Tank", HEALER = "Healer", DAMAGER = "Damage" }
 
 -- `class` may be saved as one string (older saves) or a list.
 local function ClassList(value)
@@ -1267,6 +1269,23 @@ local function SharedTabs(t, isDisplay, extra)
             tDeleteItem(list, item)
           end
           Set("unitPower", (#list > 0 or isDisplay) and list or nil)
+        end,
+      },
+      unitRole = {
+        type = "multiselect", order = 5, width = "full", values = ROLE_VALUES,
+        name = Label("unitRole", "Roles (none ticked: any)"),
+        desc = Desc("unitRole", "Shows only on group members with a ticked role. "
+          .. "Members without a role match nothing."),
+        get = function(_, item) return tContains(t.unitRole or {}, item) end,
+        -- A display keeps an empty list so it can override a group's.
+        set = function(_, item, on)
+          local list = CopyTable(t.unitRole or {})
+          if on and not tContains(list, item) then
+            table.insert(list, item)
+          elseif not on then
+            tDeleteItem(list, item)
+          end
+          Set("unitRole", (#list > 0 or isDisplay) and list or nil)
         end,
       },
     },

@@ -291,6 +291,7 @@ local SHARED = {
   unitCombat = function() return ThreeWay end,
   unitType = function() return OneOf(Set("any", "player", "npc", "pet", "guardian")) end,
   unitPower = function() return ListOf(Set("MANA", "RAGE", "ENERGY", "FOCUS")) end,
+  unitRole = function() return ListOf(Set("TANK", "HEALER", "DAMAGER")) end,
   hideWhenNotVisible = function()
     return function(value, path)
       if value == "auto" or type(value) == "boolean" then
@@ -513,7 +514,7 @@ local function SharedValue(key, value)
     -- Empty load lists are kept: a display's empty list overrides its group's,
     -- and an empty target is a group on no units. Import reads an empty JSON
     -- object as an empty list.
-    if next(value) or key == "class" or key == "unitPower" or key == "target" then
+    if next(value) or key == "class" or key == "unitPower" or key == "unitRole" or key == "target" then
       return CopyTable(value)
     end
     return nil
