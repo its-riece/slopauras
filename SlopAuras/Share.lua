@@ -1,9 +1,12 @@
 -- Share: settings as text, for import and export.
 --
--- A string is "SlopAuras:<format>:<addon version>:<kind>:<json>", kind being
--- "config" (all groups), "group" or "display". Format 1 strings have no addon
--- version. Every format from 2 on starts with it, so a copy can name the
--- version a string from a newer format came from. The JSON is the saved table with two changes,
+-- A string is "SlopAuras:<format>:<addon version>:<kind>:<payload>", kind
+-- being "config" (all groups), "group" or "display". Format 1 strings have no
+-- addon version. Every format from 2 on starts with it, so a copy can name the
+-- version a string from a newer format came from. In formats 1 and 2 the
+-- payload is the JSON itself; from 3 on it is the JSON compressed (zlib) and
+-- Base64-encoded, about a seventh of the length, because pasting a long string
+-- into the game's edit box lags. All three import. The JSON is the saved table with two changes,
 -- because JSON object keys are strings: spell ID sets become lists of IDs, and
 -- a group's anchor becomes named fields. Parsing uses C_EncodingUtil, so
 -- nothing pasted runs as code.
@@ -16,7 +19,7 @@ local addonName, ns = ...
 local Share = {}
 ns.Share = Share
 
-local VERSION = 2
+local VERSION = 3
 local ADDON_VERSION = C_AddOns.GetAddOnMetadata(addonName, "Version")
 
 -- Validation ------------------------------------------------------------------
@@ -555,8 +558,16 @@ local function ExportGroup(group, withSuite)
   return result
 end
 
+-- The zlib wrapper's checksum lets import tell a cut-off paste from a whole one.
 local function Encode(kind, value)
-  return ("SlopAuras:%d:%s:%s:%s"):format(VERSION, ADDON_VERSION, kind, C_EncodingUtil.SerializeJSON(value))
+  local json = C_EncodingUtil.SerializeJSON(value)
+  local packed = C_EncodingUtil.EncodeBase64(C_EncodingUtil.CompressString(json, Enum.CompressionMethod.Zlib))
+  return ("SlopAuras:%d:%s:%s:%s"):format(VERSION, ADDON_VERSION, kind, packed)
+end
+
+local function Unpack(payload)
+  return C_EncodingUtil.DecompressString(C_EncodingUtil.DecodeBase64((payload:gsub("%s", ""))),
+    Enum.CompressionMethod.Zlib)
 end
 
 -- `list`: the groups to export (one suite's); all of them without it.
@@ -610,8 +621,8 @@ local VALIDATORS = {
 }
 
 -- Returns a string's format, addon version (nil in format 1, or when it's not
--- a plain version, since it's shown to the player), kind and JSON. Kind and
--- JSON are nil for a format this copy doesn't know.
+-- a plain version, since it's shown to the player), kind and payload. Kind
+-- and payload are nil for a format this copy doesn't know.
 local function Parse(text)
   local format, rest = strtrim(text or ""):match("^SlopAuras:(%d+):(.*)$")
   format = tonumber(format)
@@ -689,6 +700,13 @@ function Share.Import(text, kind)
   end
   if found ~= kind then
     return nil, ("This import holds %s, not %s"):format(KIND_NAMES[found], KIND_NAMES[kind])
+  end
+  if format >= 3 then
+    local unpacked, unpackedJSON = pcall(Unpack, json)
+    if not unpacked or not unpackedJSON then
+      return nil, "This import is cut off or changed. Copy it again in full."
+    end
+    json = unpackedJSON
   end
   local parsed, value = pcall(C_EncodingUtil.DeserializeJSON, json)
   if not parsed or value == nil then

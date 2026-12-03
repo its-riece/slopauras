@@ -453,10 +453,15 @@ Use the labels exactly as below; they are what the player sees. The editor says 
 
 ## Import / export (Share.lua)
 
-- `SlopAuras:<VERSION>:<addon version>:<kind>:<json>`, kind `config`, `group` or `display`.
-  `VERSION` is the string format version (now `2`); the addon version is the `.toc`
-  `## Version` of the copy that exported it. Format `1` strings
-  (`SlopAuras:1:<kind>:<json>`) have no addon version and still import. Every format from
+- `SlopAuras:<VERSION>:<addon version>:<kind>:<payload>`, kind `config`, `group` or
+  `display`. `VERSION` is the string format version (now `3`); the addon version is the
+  `.toc` `## Version` of the copy that exported it. Export writes format `3`, whose payload
+  is the JSON compressed with zlib (`C_EncodingUtil.CompressString`,
+  `Enum.CompressionMethod.Zlib`) and then Base64 (standard alphabet, padded): about a
+  seventh of the JSON's length, because pasting a long string into the game's edit box
+  lags. In format `2` the payload is the JSON itself, so a string written by hand or by an
+  agent can be `SlopAuras:2:<addon version>:<kind>:<json>`. Format `1` strings
+  (`SlopAuras:1:<kind>:<json>`) have no addon version. All three import. Every format from
   `2` on must keep the addon version right after `VERSION`, so older copies can name it
   when they can't read the rest. When a string fails validation and its addon version is
   later than this copy's, the error names both versions and suggests updating; a string
@@ -503,7 +508,8 @@ Use the labels exactly as below; they are what the player sees. The editor says 
   - `class`: class tokens (`CLASS_SORT_ORDER`): `WARRIOR`, `PRIEST`, `MAGE` and so on.
   - `dispelTypes`: `Magic`, `Curse`, `Disease`, `Poison`, `Bleed`, `None` (typeless).
 - Writing a config for a player: start from the player's own export (the editor's Export
-  buttons) and change only what was asked. Leave out keys that would equal the default
+  buttons) and change only what was asked. Its JSON is the payload Base64-decoded, then
+  zlib-inflated; the string you give back can carry the JSON as format `2`. Leave out keys that would equal the default
   (`DEFAULTS` in SlopAuras.lua) or the group's value. The platform rules above decide what
   can match: spell ID lists only work for buffs on friendly units and debuffs on enemies,
   and auras matching two displays show twice.
