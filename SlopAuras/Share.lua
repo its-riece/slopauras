@@ -577,6 +577,29 @@ function Share.ExportDisplay(display, withGroup)
   return Encode("display", ExportDisplay(display, withGroup))
 end
 
+local function Same(a, b)
+  if type(a) ~= "table" or type(b) ~= "table" then
+    return a == b
+  end
+  for key, value in pairs(a) do
+    if not Same(value, b[key]) then
+      return false
+    end
+  end
+  for key in pairs(b) do
+    if a[key] == nil then
+      return false
+    end
+  end
+  return true
+end
+
+-- Whether two groups export the same, bundle and ID aside: an import that
+-- matches leaves the group as it is.
+function Share.SameGroup(a, b)
+  return Same(ExportGroup(a), ExportGroup(b))
+end
+
 -- Import ------------------------------------------------------------------------
 
 local KIND_NAMES = { config = "a full config", group = "a group", display = "a display" }

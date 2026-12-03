@@ -462,7 +462,7 @@ Use the labels exactly as below; they are what the player sees. The editor says 
   bundle's export) keep each group's `suite`; a single group's string doesn't. Importing on
   a bundle's page puts everything in that bundle. Bump `VERSION` only for incompatible
   changes; a new key doesn't need one. Where each kind is pasted: `config` in Import full config (then Replace all my
-  groups, Update existing (replaces same-named groups, adds the rest; only when names match), or Add as new groups), `group` in Import a group, `display` in a group's Import
+  groups, Update existing (replaces same-named groups, adds the rest; only when names match), or Add as new groups). A group that replaces one keeps its ID, so its Masque group and settings carry over; one that exports the same as the group it would replace is skipped, so its rows aren't rebuilt (`AddGroups`, `Share.SameGroup`). Replace all my groups gives every group a new ID, `group` in Import a group, `display` in a group's Import
   display (added at the end) or a display's Import new settings (replaces it).
 - Import is strict: every key must be in the spec tables (`SHARED`, `DISPLAY_ONLY`,
   `GROUP_ONLY`), Share.lua checks every value and range, and nothing changes until the

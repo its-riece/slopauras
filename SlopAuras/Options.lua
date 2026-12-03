@@ -1512,14 +1512,16 @@ local function ShareBlock(args, state, order, spec)
   return args
 end
 
--- Adds imported groups, each with a new id. A name already taken either
--- replaces that group in place or gets a number added. `suite`: the suite
--- they go into (an import on a suite's page); otherwise each keeps the suite
--- its string names, and a replacing group without one keeps the suite of the
--- one it replaces.
+-- Adds imported groups. A name already taken either replaces that group in
+-- place or gets a number added. `suite`: the suite they go into (an import on
+-- a suite's page); otherwise each keeps the suite its string names, and a
+-- replacing group without one keeps the suite of the one it replaces.
+-- A replacing group keeps the replaced one's ID, which names its Masque group,
+-- so Masque settings carry over. A replacement that exports the same is
+-- skipped: a new group table rebuilds every row it has. Added groups get a
+-- new ID.
 local function AddGroups(groups, replaceSameName, suite)
   for _, group in ipairs(groups) do
-    group.id = ns.NewGroupID()
     ns.Prepare(group)
     local index
     for i, other in ipairs(ns.groups) do
@@ -1527,10 +1529,17 @@ local function AddGroups(groups, replaceSameName, suite)
         index = i
       end
     end
-    if index and replaceSameName then
-      group.suite = suite or group.suite or ns.groups[index].suite
-      ns.groups[index] = group
+    local old = index and ns.groups[index]
+    if old and replaceSameName then
+      local bundle = suite or group.suite or old.suite
+      if ns.Share.SameGroup(old, group) then
+        old.suite = bundle
+      else
+        group.id, group.suite = old.id, bundle
+        ns.groups[index] = group
+      end
     else
+      group.id = ns.NewGroupID()
       group.suite = suite or group.suite
       group.name = UniqueName(group.name)
       table.insert(ns.groups, group)
@@ -1652,7 +1661,7 @@ local function AddTopShare(args, order, suite)
   args.shareReplaceMatching = ChoiceButton(state, "config", order + 2.05, "Update existing", function(pending)
     AddGroups(pending.groups, true, suite)
   end)
-  args.shareReplaceMatching.desc = "Replaces your groups that share a name with an imported one. Adds the rest."
+  args.shareReplaceMatching.desc = "Replaces your groups that share a name with an imported one, unless they already match it. Adds the rest."
   -- Without a name clash it would do the same as Add as new groups.
   local configOnly = args.shareReplaceMatching.hidden
   args.shareReplaceMatching.hidden = function()
