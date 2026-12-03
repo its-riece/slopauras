@@ -739,8 +739,8 @@ local function StyleString(text, anchor, d, prefix, face)
   local point, align = d[prefix .. "Point"], d[prefix .. "Align"]
   local ok = pcall(text.SetFont, text, font, d[prefix .. "Size"], outline == "NONE" and "" or outline)
   ok = pcall(function()
-    -- Over the borders on the same frame; Masque sets the count's layer
-    -- when it skins. The count draws over the timer where they overlap: on
+    -- Over the borders on the same frame. The count draws over the timer
+    -- where they overlap: on
     -- a small icon the timer covers most of it, and the count is the
     -- shorter text.
     text:SetDrawLayer("OVERLAY", prefix == "stack" and 7 or 6)
@@ -881,8 +881,8 @@ local function StyleButton(part, d)
   end
   StyleIcon(part.icon, d, skin and SkinCrop(skin))
   -- SetDurationCooldown locks only the cooldown's Cooldown and Shown
-  -- (Blizzard_CustomAuraButton.lua), so the swipe is ours. Both texts are
-  -- styled after Masque, which places the count from the skin. The timer's
+  -- (Blizzard_CustomAuraButton.lua), so the swipe is ours. Masque doesn't
+  -- touch either text. The timer's
   -- Text, Alpha and VertexColor are Blizzard's (SetDurationText), so hiding
   -- it goes through Shown.
   ok = pcall(part.cooldown.SetDrawSwipe, part.cooldown, not d.hideSwipe) and ok
@@ -978,12 +978,14 @@ local function StyledButton(inst, j, parts)
     -- Masque-style displays only. Registered even while the Masque group is
     -- disabled, so enabling it later skins this button too. Masque draws its
     -- frame art (Normal) on the button, under the cooldown swipe and our
-    -- overlay.
+    -- overlay. The count isn't handed over: each skin pass resets its draw
+    -- layer to sublevel 0 (Masque's Skin_Text), under the timer, and its
+    -- place and size come from the display's settings anyway.
     local ring
     if UsesMasque(inst, inst.displays[j]) then
       ring = NewRing(overlay)
       pcall(inst.skin.AddButton, inst.skin, button,
-        { Icon = icon, Cooldown = cooldown, Count = count, Border = ring[1] }, "Aura", true)
+        { Icon = icon, Cooldown = cooldown, Border = ring[1] }, "Aura", true)
     end
 
     -- Borders, the custom border and the glow are made by StyleButton when the

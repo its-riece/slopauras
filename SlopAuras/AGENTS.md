@@ -74,8 +74,9 @@ before relying on it.
   coords become secret aspects; its Shown state does not.
 - **Texts on a button:** the timer and the stack count are font strings on the overlay,
   drawn at `OVERLAY` 6 (timer) and 7 (count) so they sit over the borders and the count
-  draws over the timer where they overlap, and styled after Masque, so their
-  settings win over the skin (`StyleString`). The cooldown's own countdown is off: as a
+  draws over the timer where they overlap (`StyleString`). Neither is handed to Masque:
+  a skin pass sets a text's draw layer with no sublevel, which would put the count under
+  the timer. The cooldown's own countdown is off: as a
   child of the cooldown it would draw under the overlay. The timer is the button's
   duration text (`SetDurationText`, `StyleTimerFormat`): the engine writes the time left
   through our formatter (`TimerFormatter`; "blizzard" is a rule set copying the countdown's
@@ -273,7 +274,8 @@ picks, and imports assign new IDs.
   SlopAuras.lua; static ID = group id), passed to `Chain.NewList` / `NewMissing` as
   `skin`. A Masque option change bumps `skinEpoch` (part of `StyleText`) and restyles
   everything (`Reskin`; while auras are secret, once they aren't).
-- List buttons register `{ Icon, Cooldown, Count, Border }` as type "Aura"; missing icons
+- List buttons register `{ Icon, Cooldown, Border }` as type "Aura" (not the count, see
+  "Texts on a button"); missing icons
   register their holder with `{ Icon, Border }` (the ring only carries a custom color
   there). Masque draws the skin's frame art (Normal) itself.
 - `StyleButton` tells Masque the size (`Group:SetFrameSize`: container buttons can report
