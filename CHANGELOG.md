@@ -1,14 +1,17 @@
-# 0.8.0
+# 0.9.0
 
 ## Added
 
-- Unit type load conditionals (player, npc, pet, etc)
+- Added role to load settings (tank/healer/dmg)
+- Importing full configs gives you a brief diff compared to your current config
 
 ## Changed
 
-- You can't edit stuff in combat anymore. I had to walk this back due to script execution timeouts in combat that were frequently hit
+- Import/export strings are compressed now. Old strings will import fine, new strings should be more performant when pasting.
+- Imports now skip identical groups when updating
+- Nameplate anchoring behavior tweaked slightly to play nicer with other addons
 
 ## Fixed
 
-- Icons anchored to nameplates have more consistent overlap behavior
-- Enemy-only displays work in duels now
+- Stack text always draws over CD text
+- Improved perf in large raids
