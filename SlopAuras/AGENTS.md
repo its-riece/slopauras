@@ -385,7 +385,12 @@ picks, and imports assign new IDs.
 - AceConfigDialog lays controls out left to right and wraps; numeric widths are multiples
   of 170px; a tab group fills to the panel bottom (nothing can sit below it); a description
   has one font size.
-- WoW edit boxes double a typed `|`; `CleanFilter` collapses the runs when a filter saves.
+- WoW edit boxes hand back each `|` as `||`, typed or pasted. `ns.CleanFilter`
+  (SlopAuras.lua) turns every run of `|` and spaces into one `|` wherever a filter comes
+  in: the editor's Filter box, import (`Filter` in Share.lua) and saved settings at login
+  (`Clean`). The game reads a run as one separator (`AuraUtil.IsValidFilterString`), but
+  two spellings of one filter would make equal groups compare as changed
+  (`Share.SameGroup`).
 
 ## Walking a player through the editor
 

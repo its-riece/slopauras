@@ -131,6 +131,7 @@ local function Filter(value, path)
   if type(value) ~= "string" then
     Fail(path, "should be a filter string")
   end
+  value = ns.CleanFilter(value)
   local ok, problem = AuraUtil.IsValidFilterString(value)
   if not ok then
     Fail(path, problem or "isn't a filter the game accepts")

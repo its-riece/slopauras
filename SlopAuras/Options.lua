@@ -148,12 +148,7 @@ end
 
 -- Shared pieces --------------------------------------------------------------
 
--- WoW edit boxes show a typed | as ||, and saving the text back doubles it
--- again each round. The game skips empty pieces (IsValidFilterString), so
--- runs of | mean one; this keeps them from growing.
-local function CleanFilter(value)
-  return (value:gsub("|+", "|"):gsub("^|", ""):gsub("|$", ""))
-end
+local CleanFilter = ns.CleanFilter
 
 local function ValidateFilter(_, value)
   if value == "" then
@@ -1508,8 +1503,8 @@ local function ShareBlock(args, state, order, spec)
         -- The game's green and yellow text colours (GREEN_FONT_COLOR,
         -- YELLOW_FONT_COLOR).
         local tag = not mine and "|cff1aff1a(new)|r"
-          or ns.Share.SameGroup(mine, group) and GRAY:format("(unchanged)")
-          or "|cffffff00(changed)|r"
+            or ns.Share.SameGroup(mine, group) and GRAY:format("(unchanged)")
+            or "|cffffff00(changed)|r"
         lines[i] = "  • " .. group.name .. " " .. tag
       end
       -- Blank lines above and below set the list apart.

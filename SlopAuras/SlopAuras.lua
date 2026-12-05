@@ -126,6 +126,16 @@ function ns.MoveGroupFilter(group)
   end
 end
 
+-- WoW edit boxes hand back each | as ||, typed or pasted, so a filter from the
+-- editor or from a pasted JSON string can hold runs of |. The game splits a
+-- filter on | and on spaces and skips empty pieces (IsValidFilterString), so
+-- any run of the two means one |. Filters are kept in that one spelling
+-- everywhere: the same filter then compares equal (Share.SameGroup), and a
+-- run can't grow each time the editor shows and saves it.
+function ns.CleanFilter(value)
+  return (value:gsub("[| ]+", "|"):gsub("^|", ""):gsub("|$", ""))
+end
+
 local function Clean(group)
   ns.MoveGroupFilter(group)
   for _, key in ipairs(RETIRED_KEYS) do
@@ -135,6 +145,10 @@ local function Clean(group)
     local display = group.displays[j]
     for _, key in ipairs(RETIRED_KEYS) do
       display[key] = nil
+    end
+    if type(display.filter) == "string" then
+      local filter = ns.CleanFilter(display.filter)
+      display.filter = filter ~= "" and filter or nil
     end
     if display.mode ~= nil and not MODES[display.mode] then
       table.remove(group.displays, j)
